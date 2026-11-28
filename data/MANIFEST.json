@@ -1,5 +1,9 @@
 {
-  "sumber": "https://github.com/sains-data/capstone-dl-2026-starter",
-  "berkas": ["data/label.csv"],
-  "catatan": "Data sesi simulasi Tim 27: 225 kondisi (15 blok x 15 kondisi, 16 kHz)"
+  "sumber": "Arsip pengelola Meja Uji 5 Volt, sesi 18 Nov 2026: tim27_sesi-20261118-082640.tar.gz (label + sensor) dan tim27_web-20261118-082645-b400.tar (audio web). Ekstrak ke data/mentah/sesi (--strip-components=1) dan data/mentah/web.",
+  "berkas": [
+    "data/tim27_sesi-20261118-082640.tar.gz",
+    "data/tim27_web-20261118-082645-b400.tar",
+    "data/label.csv"
+  ],
+  "catatan": "Data primer meja Tim 27: 225 kondisi (15 blok x 15). data/label.csv dan data/audio/ dibangkitkan otomatis oleh src/protokol/pemotong_primer.py saat data.muat() pertama kali dipanggil; audio web 48 kHz dipotong per kondisi lalu diturunkan ke 16 kHz (mode asli, Sprint 1). Data simulasi lama dipindah ke data/simulasi/."
 }
