@@ -61,8 +61,13 @@ def muat() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, 
     """Kembalikan (X_train, y_train, X_val, y_val, X_test, y_test) terstandarisasi."""
     label_path = DATA_DIR / "label.csv"
     if not label_path.exists():
-        from .buat_data_simulasi import buat_simulasi
-        buat_simulasi()
+        from . import pemotong_primer
+        if pemotong_primer.ada_data_mentah():
+            # Data primer meja 18 Nov (arsip diekstrak ke data/mentah/). Sprint 1: apa adanya.
+            pemotong_primer.siapkan(mode="asli")
+        else:
+            from .buat_data_simulasi import buat_simulasi
+            buat_simulasi()
 
     # Daftar kondisi terganggu (bila ada di data/kondisi_dikeluarkan.txt)
     abaikan_path = DATA_DIR / "kondisi_dikeluarkan.txt"
