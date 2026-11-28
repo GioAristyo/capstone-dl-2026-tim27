@@ -59,6 +59,10 @@ def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray |
     Xva_t = torch.tensor(np.asarray(Xva, dtype=np.float32)).unsqueeze(1)
     Xte_t = torch.tensor(np.asarray(Xte, dtype=np.float32)).unsqueeze(1) if (final and Xte is not None) else None
 
+    print(f"Masukan train : {tuple(Xtr_t.shape)}  dtype={Xtr_t.dtype}")
+    print(f"Masukan val   : {tuple(Xva_t.shape)}")
+    print(f"Label train   : {tuple(ytr_t.shape)}  kelas={ytr_t.unique().tolist()}")
+
     model = SpektrogramCNN(num_classes=3)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
     loss_fn = nn.CrossEntropyLoss()
@@ -79,6 +83,11 @@ def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray |
     with torch.no_grad():
         pred_val = model(Xva_t).argmax(1).numpy()
         pred_test = model(Xte_t).argmax(1).numpy() if Xte_t is not None else None
+        logits = model(Xva_t[:5])
+
+    print(f"Logits 5 sampel pertama, bentuk {tuple(logits.shape)}:\n{logits}")
+    print("Prediksi val:", pred_val.tolist())
+    print("Sebaran prediksi per kelas:", np.bincount(pred_val, minlength=3).tolist())
     return pred_val, pred_test
 
 
