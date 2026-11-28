@@ -66,6 +66,11 @@ def latih_dan_prediksi(
     X_train = ke_tensor(Xtr)
     X_val = ke_tensor(Xva)
 
+    print(f"[AE] Bentuk X latih Log-Mel : {Xtr.shape}")
+    print(f"[AE] Bentuk X validasi      : {Xva.shape}")
+    print(f"[AE] Bentuk X uji           : {Xte.shape}")
+    print(f"[AE] Input AE setelah flatten: {tuple(X_train.shape)}")
+
     y_train = torch.tensor(
         np.asarray(ytr, dtype=np.int64),
         dtype=torch.long,
@@ -110,6 +115,16 @@ def latih_dan_prediksi(
             return self.encoder(x)
 
     model = Autoencoder().to(perangkat)
+
+    # Pemeriksaan bentuk masukan, representasi laten, dan rekonstruksi.
+    with torch.no_grad():
+        contoh_input = X_train[:1]
+        contoh_laten = model.encode(contoh_input)
+        contoh_rekonstruksi = model(contoh_input)
+
+    print(f"[AE] Bentuk input satu sampel : {tuple(contoh_input.shape)}")
+    print(f"[AE] Bentuk representasi laten: {tuple(contoh_laten.shape)}")
+    print(f"[AE] Bentuk hasil rekonstruksi: {tuple(contoh_rekonstruksi.shape)}")
 
     # ==================================================
     # 4. PELATIHAN AUTOENCODER
@@ -217,6 +232,10 @@ def latih_dan_prediksi(
         3
     ).to(perangkat)
 
+    with torch.no_grad():
+        contoh_logit = classifier(Z_val[:1])
+    print(f"[AE] Bentuk logit classifier: {tuple(contoh_logit.shape)}")
+
     optimizer_cls = torch.optim.Adam(
         classifier.parameters(),
         lr=0.001,
@@ -291,6 +310,8 @@ def latih_dan_prediksi(
 
         pred_val = pred_val.cpu().numpy().astype(np.int64)
 
+    print(f"[AE] Bentuk prediksi validasi: {pred_val.shape}")
+
     # ==================================================
     # 8. PREDIKSI DATA UJI (HANYA JIKA --final)
     # ==================================================
@@ -314,6 +335,8 @@ def latih_dan_prediksi(
                 .numpy()
                 .astype(np.int64)
             )
+
+        print(f"[AE] Bentuk prediksi uji     : {pred_test.shape}")
 
     return pred_val, pred_test
 
