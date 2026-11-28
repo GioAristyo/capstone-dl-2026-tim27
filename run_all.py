@@ -30,8 +30,12 @@ def main() -> None:
     ap.add_argument("--tanpa-baseline", action="store_true")
     a = ap.parse_args()
 
+    # Pembanding non-DL tim (MFCC rata-rata & simpangan + RF/SVM) menggantikan baseline starter bila ada;
+    # keduanya menulis ke results/baseline/metrics.json, jadi hanya salah satu yang dijalankan.
+    pembanding = (AKAR / "src" / "protokol" / "pembanding_non_dl.py").exists()
     if not a.tanpa_baseline:
-        jalankan([sys.executable, "-m", "src.common.baseline", "--seed", str(a.seeds[0])])
+        modul = "src.protokol.pembanding_non_dl" if pembanding else "src.common.baseline"
+        jalankan([sys.executable, "-m", modul, "--seed", str(a.seeds[0])])
     anggota = sorted(p for p in (AKAR / "models").iterdir() if p.is_dir() and (p / "run.py").exists()
                      and p.name != "TEMPLATE" and (a.hanya is None or p.name in a.hanya))
     ringkas: dict[str, list[dict]] = {}
@@ -48,7 +52,8 @@ def main() -> None:
     bl = AKAR / "results" / "baseline" / "metrics.json"
     if bl.exists():
         h = json.loads(bl.read_text("utf-8")); mt = h["metrik"]
-        baris.append(f"| baseline | mlp dosen | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | — | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
+        label_bl = "MFCC + RF/SVM (pembanding non-DL)" if pembanding else "baseline starter"
+        baris.append(f"| baseline | {label_bl} | {h['seed']} | {mt['val_acc']:.4f} | {mt['val_macro_f1']:.4f} | — | {h.get('durasi_detik', 0):.0f} | {h.get('perangkat', '')} |")
     for nim, daftar in ringkas.items():
         for h in daftar:
             mt = h["metrik"]
