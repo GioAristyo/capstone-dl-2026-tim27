@@ -6,5 +6,10 @@ melainkan "mengerti atau tidak" — isi kolom terakhir dengan apa yang Anda ubah
 
 | Tanggal | Siapa (NIM) | Alat | Untuk apa | Apa yang diubah dari keluarannya |
 |---|---|---|---|---|
-| 2026-11-28 | 123450065 | Claude Code | audit progres tim & pemeriksaan mutu data primer 18 Nov (level per jarak, porsi hening, uji label acak) | hasil didengar ulang sendiri (sampel audio), kesimpulan disampaikan ke pembimbing; dipakai mode `asli` sesuai arahan pembimbing |
-| 2026-11-28 | 123450065 | Claude Code | perbaikan `run_all.py` (jalankan pembanding non-DL), `requirements.txt`, isi `catatan.md` Transformer, log sprint 1 | label tabel & teks catatan diringkas, angka dicocokkan dengan keluaran terminal |
+| 2026-11-28 | 123450065 | Claude Code | Alat bantu audit: membaca repo, riwayat PR/cabang, dan `metrics.json` tiap jalur untuk memetakan status kartu Sprint 1 | Status dicocokkan sendiri dengan Papan Tim; urutan prioritas kartu saya tentukan sendiri |
+| 2026-11-28 | 123450065 | Claude Code | Alat analisis data: mengukur mutu audio data primer 18 Nov (level ucapan per jarak, porsi hening, posisi ucapan, uji label acak) dan membuat sampel audio untuk didengar | Sampel saya dengarkan sendiri untuk memastikan; laporan ke pembimbing saya tulis dan ringkas sendiri |
+| 2026-11-28 | 123450065 | Claude Code | Alat bantu kode: draf `src/protokol/pemotong_primer.py` + patch `data.py`, diuji di salinan sementara sebelum diterapkan | Saya pilih mode `asli` (bukan geser/pusat) sesuai arahan pembimbing; patch saya terapkan, cek `data_hash`, dan ajukan sendiri (PR #20) |
+| 2026-11-28 | 123450065 | Claude Code | Alat bantu integrasi: perbaikan `run_all.py` (pembanding non-DL menggantikan baseline starter), `requirements.txt`, uji `run_all` di data primer | Saya putuskan `main` memakai hasil `run_all` dari satu laptop (PR #26) dan mencatat beda hasil antar-laptop untuk Sprint 2 |
+| 2026-11-28 | 123450065 | Claude Code | Alat dokumentasi: penelusuran asal artefak Transformer (commit, sha256, uji reproduksi), isi `catatan.md`, log sprint 1 | Komentar ke pembimbing saya ringkas jadi output terminal saja; angka dicocokkan dengan keluaran terminal saya |
+| 2026-11-28 | 123450065 | Claude Code | Alat bantu git: langkah branch, merge, dan PR, serta instruksi penyiapan data untuk anggota | Perintah saya jalankan sendiri satu per satu dan output-nya saya periksa sebelum lanjut |
+| 2026-11-29 | 123450065 | Claude Code | Alat bantu komunikasi: naskah video demo dan draf pesan untuk tim | Isi dan format pesan saya sesuaikan sendiri sebelum dikirim |
