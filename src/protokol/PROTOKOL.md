@@ -20,3 +20,20 @@ baru yang disetujui pembimbing.
 | `data_hash` saat dibekukan | Dihitung otomatis oleh `src.common.manifest` dari `data/MANIFEST.json` (`split:2026`) |
 
 Disetujui pembimbing pada: PR Protokol Tim 27
+
+---
+
+## Pembaruan Sprint 2 — Status L3
+
+Pada Sprint 1 (data primer 18 Nov, mode `asli`, `data_hash` `ffebe59be53b2e127336c283cfbfa3ce`), seluruh model berada di sekitar tebakan acak (F1-makro `0,22–0,45`; acak `0,33`). Diagnostik menunjukkan kekerasan suara antar jarak nyaris datar (`−61,4 / −61,5 / −62,4 dB` untuk `1 / 2 / 3 m` akibat AGC peramban), ~70% sampel lemah/hening (P04 memiliki 70–75% sampel nol pada blok 1 m & 2 m), dan puncak ucapan rata-rata telat ±2,2 s dari `t_mulai_host`.
+
+Karena pengambilan data ulang tidak dilakukan, Sprint 2 dijalankan dengan **Status L3**:
+
+| Aspek | Sprint 1 | Sprint 2 (Status L3) |
+|---|---|---|
+| Fokus utama | Pelatihan baseline & model DL awal | Diagnostik mutu data (`src.protokol.mutu`), pembuktian ablation (≥ 2/jalur), dan laporan jujur |
+| `data_hash` protokol | `ffebe59be53b2e127336c283cfbfa3ce` | `ffebe59be53b2e127336c283cfbfa3ce` (tetap mode `asli`) |
+| Aturan *tuning* | Eksplorasi arsitektur awal | **Dilarang *tuning* / *grid search*** pada data yang sinyalnya hampir hilang |
+| Aturan seed | Wajib 3 seed penuh | 3 seed hanya jika di atas tebakan acak; cukup **1 seed + diagnostik** jika setara acak (`±0,33`) |
+| Data uji (`--final` / P05) | Belum disentuh | **Dilarang keras disentuh** di Sprint 2 |
+| Skrip verifikasi tim | `data.py`, `pemotong_primer.py` | Ditambah `src.protokol.mutu`, `src.protokol.analisis`, dan `src/protokol/test_protokol.py` (`pytest`) |
