@@ -196,6 +196,50 @@ Walaupun F1 merupakan varian terbaik dalam ablation Sprint 2, performanya belum 
 
 Hasil tersebut belum dapat digunakan untuk menyimpulkan bahwa penambahan fitur ruang meningkatkan performa model utama secara keseluruhan.
 
+### 8.4 Diagnostik hasil prediksi F1
+
+Diagnostik dilakukan terhadap 45 sampel validasi dari partisipan P04 menggunakan prediksi yang tersimpan pada `ruang_F1_AE/pred_val.npy`.
+
+**Distribusi prediksi:**
+
+| Kelas jarak | Jumlah prediksi |
+|---|---:|
+| 1 m | 8 |
+| 2 m | 34 |
+| 3 m | 3 |
+| **Total** | **45** |
+
+**Confusion matrix:**
+
+Baris menunjukkan kelas aktual dan kolom menunjukkan kelas prediksi.
+
+| Aktual / Prediksi | 1 m | 2 m | 3 m |
+|---|---:|---:|---:|
+| 1 m | 3 | 11 | 1 |
+| 2 m | 0 | 14 | 1 |
+| 3 m | 5 | 9 | 1 |
+
+**Classification report:**
+
+| Kelas | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| 1 m | 0.38 | 0.20 | 0.26 | 15 |
+| 2 m | 0.41 | 0.93 | 0.57 | 15 |
+| 3 m | 0.33 | 0.07 | 0.11 | 15 |
+| Macro average | 0.37 | 0.40 | 0.31 | 45 |
+
+Hasil diagnostik menunjukkan bahwa model memiliki kecenderungan memprediksi kelas 2 m, yaitu sebanyak 34 dari 45 sampel. Recall kelas 2 m mencapai 0.93, sedangkan recall kelas 1 m dan 3 m masing-masing hanya 0.20 dan 0.07.
+
+Dengan demikian, meskipun model memperoleh Accuracy 0.40, kemampuan klasifikasi antarjarak belum seimbang. Model masih kesulitan membedakan kelas 1 m dan 3 m.
+
+### 8.5 Pertimbangan jumlah seed
+
+Berdasarkan ketentuan Sprint 2 Status L3 dalam `src/protokol/PROTOKOL.md`, penggunaan tiga seed diprioritaskan apabila performa berada di atas tingkat tebakan acak. Apabila hasil berada di sekitar tingkat tebakan acak (±0.33), satu seed disertai diagnostik dapat digunakan.
+
+Macro F1 varian F1 sebesar 0.314470 berada di sekitar baseline acak 0.333. Oleh karena itu, eksperimen ini menggunakan satu seed dengan diagnostik kualitas data dan analisis hasil prediksi sebagai dasar interpretasi.
+
+Keputusan tersebut tidak berarti performa model telah terbukti setara dengan tebakan acak secara statistik. Evaluasi masih terbatas pada satu seed dan satu partisipan validasi, yaitu P04.
+
 ## 9. Keterbatasan eksperimen
 
 Beberapa keterbatasan yang ditemukan:
