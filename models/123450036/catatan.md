@@ -62,3 +62,58 @@ Eksperimen validasi dijalankan dengan perintah:
 
 ```bash
 python models/123450036/run.py --seed 1 
+
+# Catatan Eksperimen Sprint 2 — Jalur CNN & Pembanding non-DL
+**Anggota:** Rosalia Siregar (`123450036`)  
+**Status Protokol:** Status L3 (`data_hash`: `ffebe59be53b2e127336c283cfbfa3ce`)
+
+---
+
+## 1. Jalur CNN (Model Deep Learning)
+
+### Konfigurasi Arsitektur & Pelatihan
+* **Optimizer:** `Adam (lr=1e-3)` — dipilih karena mampu menyesuaikan pembaruan gradien secara adaptif pada fitur spektrogram Log-mel dengan ukuran sampel latih kecil (`135` sampel).
+* **Regularisasi:** `Dropout (p=0.3)` pada lapisan *classifier* dan `Weight Decay (1e-4)` pada optimizer — diterapkan untuk menahan *overfitting* cepat terhadap sampel latih.
+* **Perangkat & Durasi:** Dijalankan pada `cpu laptop` dengan `PYTHONHASHSEED=0` (durasi < 1 menit per run, di bawah batas maksimal 20 menit CPU).
+
+### Eksperimen Ablation CNN (1 Seed)
+
+| Varian | Deskripsi Fitur / Perlakuan | F1-Makro | Galat Rata-rata (m) | Kesimpulan (1 Kalimat) |
+|---|---|---|---|---|
+| **L0** | Hanya fitur level energi (rerata & simpangan baku) | `0.2677` | `1.0667` | Skor di bawah tebakan acak (`0.33`) membuktikan AGC menghapus petunjuk kekerasan suara antar jarak. |
+| **L1 / F0** | Spektrogram Log-mel penuh (`(1, 64, 101)`) standar | `0.4004` | `0.8000` | Pola spektral pada 2D-CNN mampu menangkap sedikit perbedaan karakteristik jarak pada seed 1 (`0.4004`). |
+| **F1** | Spektrogram Log-mel + fitur ruang (proksi DRR & rasio frekuensi) | `0.3727` | `0.7333` | Penambahan fitur ruang menurunkan galat rata-rata menjadi `0.7333 m`, namun F1-makro sedikit turun akibat ukuran sampel validasi yang kecil (`45` sampel). |
+
+**Distribusi Level Energi Normalisasi per Jarak (Seluruh Sampel Latih & Validasi):**
+| Jarak | Jumlah Sampel | Rerata Level | Simpangan Baku | Keterangan |
+|---|---|---|---|---|
+| **1 m** | `60` | `-0.18` | `0.98` | Terkompresi oleh AGC peramban |
+| **2 m** | `60` | `-0.10` | `0.99` | Selisih level nyaris datar terhadap 1 m |
+| **3 m** | `60` | `-0.08` | `1.00` | Tidak ada penurunan energi signifikan meski jarak bertambah |
+
+### Hasil Konfigurasi Akhir CNN (3 Seed: 1, 2, 3)
+* **Seed 1:** `val_acc = 0.4222`, `val_macro_f1 = 0.4004`
+* **Seed 2:** `val_acc = 0.3333`, `val_macro_f1 = 0.3075`
+* **Seed 3:** `val_acc = 0.4000`, `val_macro_f1 = 0.3205`
+* **Rerata ± SB (`val_macro_f1`):** `0.3428 ± 0.0503` (tercatat otomatis di `results/123450036/metrics.json`).
+* **Diagnostik Status L3:** Rerata F1-makro 3 seed (`0.3428`) berada tepat di sekitar tebakan acak (`0.33`). Logits pada sampel validasi (seperti sampel indeks 1–3 yang menghasilkan logits identik) mengonfirmasi banyaknya sampel hening/nol pada blok validasi serta hilangnya petunjuk level akibat AGC, sehingga arsitektur tidak di-*grid-search* lebih lanjut.
+
+---
+
+## 2. Pembanding non-DL (`results/baseline/metrics.json`)
+
+### Konfigurasi Model
+* **Algoritma:** `RandomForestClassifier (n_estimators=100, class_weight="balanced")`
+* **Perangkat & Durasi:** `cpu laptop`, `PYTHONHASHSEED=0` (< 5 detik per run).
+
+### Eksperimen Ablation non-DL (1 Seed)
+| Varian | Deskripsi Fitur / Perlakuan | F1-Makro | Galat Rata-rata (m) | Kesimpulan (1 Kalimat) |
+|---|---|---|---|---|
+| **Base-0** | Statistik spektral dasar (rerata & simpangan baku per pita frekuensi) | `0.2825` | `1.1111` | Model non-DL berbasis statistik spektral berada di bawah tebakan acak akibat kompresi AGC. |
+| **Base-1** | Statistik spektral + Fitur ruang (proksi DRR & rasio energi frekuensi) | `0.2792` | `1.1111` | Penambahan fitur ruang pada model berbasis pohon belum mampu mengangkat performa di atas tebakan acak pada data kecil. |
+
+### Hasil Konfigurasi Akhir non-DL (3 Seed: 1, 2, 3)
+* **Seed 1:** `val_acc = 0.2889`, `val_macro_f1 = 0.2792`
+* **Seed 2:** `val_acc = 0.3111`, `val_macro_f1 = 0.2985`
+* **Seed 3:** `val_acc = 0.2667`, `val_macro_f1 = 0.2642`
+* **Rerata ± SB (`val_macro_f1`):** `0.2806 ± 0.0172` (dicatat di `results/baseline/metrics.json` sebagai batas bawah tabel komparasi tim).
