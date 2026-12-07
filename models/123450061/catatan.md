@@ -2,148 +2,251 @@
 
 ## 1. Tujuan dan alur model
 
-Model yang digunakan adalah **Autoencoder (AE)** untuk mempelajari representasi laten dari fitur Log-Mel Spectrogram. Representasi laten tersebut kemudian digunakan sebagai masukan bagi *linear classifier* untuk mengklasifikasikan jarak menjadi tiga kelas.
+Model utama yang dikembangkan adalah **Autoencoder (AE)** untuk mempelajari representasi laten dari fitur Log-Mel Spectrogram. Representasi laten tersebut kemudian digunakan sebagai masukan bagi *linear classifier* untuk mengklasifikasikan jarak menjadi tiga kelas.
 
-Alur pemrosesan:
-1. Memuat data sesuai protokol tim melalui `src.protokol.data.muat()`.
-2. Mengubah setiap fitur Log-Mel berukuran `(64, 101)` menjadi vektor berdimensi `6464` (*flatten*).
-3. Melatih Autoencoder menggunakan *reconstruction loss*.
-4. Mengambil representasi laten dari encoder.
-5. Melatih *linear classifier* menggunakan representasi laten dan label data latih.
-6. Menghasilkan prediksi validasi. Prediksi data uji hanya dibuat ketika program dijalankan dengan argumen `--final`.
+Pada Sprint 1, fitur Log-Mel berukuran `(64, 101)` diratakan (*flatten*) menjadi 6464 fitur sebelum masuk ke Autoencoder.
 
-## 2. Bentuk masukan dan keluaran
+Pada Sprint 2, dilakukan eksperimen ablation untuk mendiagnosis pengaruh fitur dBFS, MFCC, dan fitur proksi ruang terhadap performa klasifikasi.
 
-Berdasarkan pemeriksaan `data.muat()` dan keluaran terminal saat menjalankan seed 1, 2, dan 3, pembagian data memiliki bentuk berikut.
+## 2. Pembagian data
 
-| Bagian data | Bentuk fitur Log-Mel (X) | Bentuk label (y) |
-|---|---:|---:|
+Pembagian data mengikuti protokol tim:
+
+| Bagian data | Partisipan | Jumlah sampel |
+|---|---|---:|
+| Latih | P01, P02, P03 | 135 |
+| Validasi | P04 | 45 |
+| Uji | P05 | 45 |
+
+Khusus eksperimen Sprint 2, loader hanya memuat data P01–P04. Data P05 tidak dimuat maupun digunakan dalam eksperimen.
+
+Bentuk fitur Log-Mel pada Sprint 1:
+
+| Bagian data | Bentuk fitur | Bentuk label |
+|---|---|---|
 | Latih | `(135, 64, 101)` | `(135,)` |
 | Validasi | `(45, 64, 101)` | `(45,)` |
-| Uji | `(45, 64, 101)` | `(45,)` |
 
-Setiap sampel memiliki 64 pita mel dan 101 frame. Sebelum masuk ke jaringan, fitur diratakan (*flatten*) sehingga satu sampel memiliki 6464 fitur.
-
-| Tahap | Bentuk |
-|---|---:|
-| Masukan AE setelah flatten (seluruh data latih) | `(135, 6464)` |
-| Masukan satu sampel ke AE | `(1, 6464)` |
-| Representasi laten satu sampel | `(1, 128)` |
-| Hasil rekonstruksi satu sampel | `(1, 6464)` |
-| Logit classifier untuk satu sampel | `(1, 3)` |
-| Prediksi validasi | `(45,)` |
-
-Dengan demikian, encoder mengubah 6464 fitur menjadi 128 fitur laten. Decoder merekonstruksi kembali vektor berukuran 6464. *Linear classifier* menerima representasi laten 128 dimensi dan menghasilkan tiga skor kelas untuk setiap sampel; `argmax` digunakan untuk memperoleh label prediksi.
-
-## 3. Arsitektur Autoencoder dan classifier
-
-Konfigurasi berikut sesuai dengan implementasi pada `run.py` yang dijalankan.
+## 3. Arsitektur Autoencoder Sprint 1
 
 | Komponen | Konfigurasi |
 |---|---|
-| Dimensi input | 6464 (`64 × 101`) |
-| Encoder | `Linear(6464, 512)` + ReLU + `Linear(512, 128)` |
-| Dimensi representasi laten | 128 |
-| Decoder | `Linear(128, 512)` + ReLU + `Linear(512, 6464)` |
-| Fungsi aktivasi tersembunyi | ReLU |
-| Reconstruction loss AE | Mean Squared Error (`nn.MSELoss`) |
-| Classifier | `Linear(128, 3)` |
-| Loss classifier | Cross Entropy Loss (`nn.CrossEntropyLoss`) |
+| Dimensi input | 6464 |
+| Encoder | Linear(6464, 512) + ReLU + Linear(512, 128) |
+| Dimensi laten | 128 |
+| Decoder | Linear(128, 512) + ReLU + Linear(512, 6464) |
+| Reconstruction loss | Mean Squared Error |
+| Classifier | Linear(128, 3) |
+| Loss classifier | Cross Entropy Loss |
 
-## 4. Optimizer dan konfigurasi pelatihan
+## 4. Optimizer dan regularisasi
 
-Optimizer yang digunakan pada Autoencoder dan classifier adalah **Adam**. Konfigurasi yang tercantum pada tabel berikut diambil dari implementasi `run.py`.
+Konfigurasi Autoencoder Sprint 1:
 
-| Bagian model | Optimizer | Learning rate | Weight decay |
+| Bagian | Optimizer | Learning rate | Weight decay |
 |---|---|---:|---:|
-| Autoencoder | Adam | 0.001 | 0.00001 (`1e-5`) |
-| Linear classifier | Adam | 0.001 | 0.0001 (`1e-4`) |
+| Autoencoder | Adam | 0.001 | 0.00001 |
+| Classifier | Adam | 0.001 | 0.0001 |
 
-Pelatihan dijalankan menggunakan CPU. Seed PyTorch dan NumPy ditetapkan dari argumen `--seed` untuk membantu reproduksibilitas eksperimen.
+Konfigurasi pelatihan:
 
-## 5. Regularisasi dan penghentian pelatihan
-
-Implementasi menggunakan **weight decay** melalui optimizer Adam. Dropout tidak digunakan pada encoder, representasi laten, maupun decoder.
-
-Penghentian dini (*early stopping*) diterapkan dengan konfigurasi berikut:
-
-| Bagian model | Maksimum epoch | Patience | Dasar pemilihan model terbaik |
-|---|---:|---:|---|
-| Autoencoder | 100 | 15 | Validation reconstruction loss terendah |
-| Linear classifier | 200 | 20 | Validation accuracy tertinggi |
-
-Bobot Autoencoder terbaik dan bobot classifier terbaik dipulihkan sebelum prediksi validasi dibuat.
-
-## 6. Konfigurasi eksperimen
-
-Tabel ini merangkum konfigurasi yang benar-benar digunakan dalam tiga eksperimen, bukan kandidat pencarian hyperparameter.
-
-| Parameter | Nilai implementasi |
+| Parameter | Nilai |
 |---|---:|
-| Input dimension | 6464 |
-| Hidden dimension | 512 |
-| Latent dimension | 128 |
-| Optimizer AE | Adam |
+| Batch size | 16 |
+| Maksimum epoch AE | 100 |
+| Patience AE | 15 |
+| Maksimum epoch classifier | 200 |
+| Patience classifier | 20 |
+| Perangkat | CPU |
+| Regularisasi | Weight decay |
+| Dropout | Tidak digunakan |
+
+Pemilihan bobot Autoencoder menggunakan validation reconstruction loss terendah. Pemilihan bobot classifier menggunakan validation accuracy tertinggi.
+
+## 5. Hasil resmi Sprint 1
+
+Hasil resmi eksperimen AE Sprint 1:
+
+| Model | Seed | Accuracy validasi | Macro F1 validasi |
+|---|---:|---:|---:|
+| Autoencoder | 1 | 0.466667 | 0.448585 |
+
+Informasi eksperimen:
+
+- Data hash: `ffebe59be53b2e127336c283cfbfa3ce`
+- Perangkat: CPU laptop
+- Jumlah data validasi: 45
+- Jumlah data uji yang dievaluasi: 0
+
+Hasil ini digunakan sebagai pembanding untuk eksperimen Sprint 2.
+
+## 6. Tujuan ablation Sprint 2
+
+Sprint 2 difokuskan pada diagnosis kualitas data dan pengaruh representasi fitur, bukan pencarian hyperparameter secara sistematis.
+
+Dua kelompok eksperimen dilakukan:
+
+1. **Ablation AGC:** membandingkan fitur dBFS dengan fitur MFCC.
+2. **Ablation fitur ruang:** membandingkan MFCC saja dengan gabungan MFCC dan enam fitur proksi ruang.
+
+Seluruh eksperimen menggunakan seed 1 dan pembagian data resmi P01–P03 untuk training serta P04 untuk validasi.
+
+## 7. Konfigurasi eksperimen ablation
+
+### 7.1 Ablation AGC
+
+| Varian | Fitur | Model |
+|---|---|---|
+| L0 | RMS dBFS dan peak dBFS | Logistic Regression |
+| L1 | MFCC mean dan standard deviation (26 fitur) | Autoencoder + linear classifier |
+
+Fitur L0 digunakan untuk menguji apakah informasi tingkat amplitudo masih cukup membedakan jarak. L1 menggunakan representasi MFCC sebagai pembanding.
+
+### 7.2 Ablation fitur ruang
+
+| Varian | Fitur | Model |
+|---|---|---|
+| F0 | MFCC mean dan standard deviation (26 fitur) | Autoencoder + linear classifier |
+| F1 | MFCC (26 fitur) + enam proksi ruang (12 fitur) | Autoencoder + linear classifier |
+
+Enam proksi fitur ruang yang digunakan:
+
+1. Rasio energi awal dan akhir.
+2. Rasio modulasi envelope.
+3. Kemiringan peluruhan energi (*decay slope proxy*).
+4. Rasio energi mel frekuensi tinggi dan rendah.
+5. Spectral flatness.
+6. Envelope flux.
+
+Fitur-fitur tersebut merupakan proksi karakteristik akustik ruang dan gema, bukan pengukuran langsung DRR atau RT60.
+
+Dimensi fitur:
+
+| Varian | Dimensi |
+|---|---:|
+| L0 | 2 |
+| L1 | 26 |
+| F0 | 26 |
+| F1 | 38 |
+
+Standardisasi fitur dilakukan menggunakan parameter StandardScaler yang dipelajari dari data latih saja.
+
+### 7.3 Konfigurasi Autoencoder Sprint 2
+
+| Parameter | Nilai |
+|---|---:|
+| Optimizer | Adam |
 | Learning rate AE | 0.001 |
 | Weight decay AE | 0.00001 |
 | Reconstruction loss | MSE |
-| Batch size AE | 16 |
+| Batch size | 16 |
 | Maksimum epoch AE | 100 |
 | Patience AE | 15 |
 | Optimizer classifier | Adam |
 | Learning rate classifier | 0.001 |
 | Weight decay classifier | 0.0001 |
-| Loss classifier | Cross Entropy Loss |
+| Loss classifier | Cross Entropy |
 | Maksimum epoch classifier | 200 |
 | Patience classifier | 20 |
 | Perangkat | CPU |
-| Seed eksperimen | 1, 2, dan 3 |
+| Seed | 1 |
 
-## 7. Hasil eksperimen tiga seed
+## 8. Hasil eksperimen Sprint 2
 
-Hasil berikut dicatat dari keluaran terminal saat menjalankan `run.py` dengan seed 1, 2, dan 3.
+Hasil eksperimen berdasarkan `metrics.json`:
 
-| Seed | Epoch AE saat berhenti | Train loss yang tercetak | Best validation reconstruction loss | Validation accuracy | Validation macro-F1 |
-|---:|---:|---:|---:|---:|---:|
-| 1 | 39 | 0.048609 | 0.075049 | 0.933333 (93.33%) | 0.93266 (93.27%) |
-| 2 | 49 | 0.044949 | 0.078817 | 1.000000 (100%) | 1.00000 (100%) |
-| 3 | 43 | 0.049730 | 0.076903 | 1.000000 (100%) | 1.00000 (100%) |
-| **Rata-rata** | — | — | — | **0.977778 (97.78%)** | **0.977553 (97.76%)** |
+| Varian | Accuracy | Macro F1 | Durasi |
+|---|---:|---:|---:|
+| L0 – dBFS | 0.266667 | 0.212251 | 0.027 detik |
+| L1 – MFCC + AE | 0.244444 | 0.232482 | 8.053 detik |
+| F0 – MFCC + AE | 0.244444 | 0.232482 | 1.928 detik |
+| F1 – MFCC + proksi ruang + AE | **0.400000** | **0.314470** | 6.439 detik |
 
-Keterangan:
-- `Epoch AE saat berhenti` adalah jumlah epoch yang telah dijalankan sampai kondisi *early stopping* terpenuhi.
-- `Train loss yang tercetak` adalah train loss pada epoch terakhir yang tercetak di terminal.
-- `Best validation reconstruction loss` adalah validation loss terbaik yang digunakan untuk memilih bobot Autoencoder.
-- Validation accuracy dan macro-F1 berasal dari evaluasi prediksi validasi.
-- Rata-rata dihitung dari tiga nilai metrik validasi pada seed 1, 2, dan 3.
-- Hasil di atas merupakan hasil validasi, bukan hasil evaluasi data uji.
+Informasi seluruh eksperimen:
 
-## 8. Ablation study dan pencarian hyperparameter
+- Seed: 1
+- Data hash: `ffebe59be53b2e127336c283cfbfa3ce`
+- Data latih: 135 sampel
+- Data validasi: 45 sampel
+- Data uji: tidak dimuat dan tidak dievaluasi
+- Perangkat: CPU laptop
 
-Ablation study untuk membandingkan AE tanpa dropout dan AE dengan dropout **belum dilaksanakan** pada tiga eksperimen yang dilaporkan di atas. Implementasi saat ini tidak menggunakan dropout. Oleh karena itu, belum dapat disimpulkan pengaruh dropout berdasarkan hasil tersebut.
+### 8.1 Analisis hasil ablation AGC
 
-Pencarian hyperparameter sistematis juga belum dilakukan. Ketiga eksperimen menggunakan konfigurasi tetap yang tercantum pada Bagian 6. Ablation study dan pencarian hyperparameter hanya perlu dilaporkan sebagai hasil apabila eksperimennya benar-benar telah dijalankan.
+L0 memperoleh Accuracy 0.266667 dan Macro F1 0.212251. Sementara itu, L1 memperoleh Accuracy 0.244444 dan Macro F1 0.232482.
 
-## 9. Cara menjalankan dan keluaran program
+Hasil tersebut menunjukkan bahwa fitur RMS dan peak dBFS saja belum memberikan performa klasifikasi yang baik. MFCC menghasilkan Macro F1 sedikit lebih tinggi, tetapi Accuracy masih rendah.
 
-Eksperimen validasi untuk setiap seed dijalankan dengan perintah:
+### 8.2 Analisis hasil ablation fitur ruang
 
-```bash
-python models/123450061/run.py --seed 1
-python models/123450061/run.py --seed 2
-python models/123450061/run.py --seed 3
+F0 memperoleh Accuracy 0.244444 dan Macro F1 0.232482. Setelah ditambahkan enam fitur proksi ruang pada F1, Accuracy meningkat menjadi 0.400000 dan Macro F1 meningkat menjadi 0.314470.
+
+Dengan demikian, pada eksperimen ini penambahan fitur proksi ruang memberikan peningkatan performa dibandingkan penggunaan MFCC saja.
+
+Peningkatan tersebut menunjukkan bahwa informasi tambahan dari karakteristik akustik ruang berpotensi membantu klasifikasi jarak. Namun, hasil ini masih bersifat indikatif karena hanya menggunakan satu seed dan satu partisipan validasi.
+
+### 8.3 Perbandingan Sprint 1 dan Sprint 2
+
+| Eksperimen | Accuracy | Macro F1 |
+|---|---:|---:|
+| AE Sprint 1 | 0.466667 | 0.448585 |
+| F1 Sprint 2 | 0.400000 | 0.314470 |
+
+Walaupun F1 merupakan varian terbaik dalam ablation Sprint 2, performanya belum melampaui hasil AE Sprint 1.
+
+Hasil tersebut belum dapat digunakan untuk menyimpulkan bahwa penambahan fitur ruang meningkatkan performa model utama secara keseluruhan.
+
+## 9. Keterbatasan eksperimen
+
+Beberapa keterbatasan yang ditemukan:
+
+1. Eksperimen hanya menggunakan satu seed.
+2. Data validasi hanya berasal dari partisipan P04.
+3. Jumlah data validasi relatif terbatas, yaitu 45 sampel.
+4. Fitur ruang yang digunakan merupakan proksi, bukan pengukuran langsung parameter akustik ruang.
+5. Pemilihan checkpoint classifier menggunakan validation accuracy sehingga data validasi juga berperan dalam pemilihan model.
+6. Hasil ablation belum membuktikan generalisasi pada partisipan lain.
+
+Eksperimen Sprint 2 difokuskan pada diagnosis data dan perbandingan representasi fitur, bukan pencarian hyperparameter.
+
+## 10. Lokasi keluaran eksperimen
+
+Setiap varian menyimpan dua file:
+
+- `metrics.json`: informasi metrik dan konfigurasi eksperimen.
+- `pred_val.npy`: prediksi untuk data validasi.
+
+Lokasi penyimpanan:
+
+```text
+results/123450061/sprint2/
+├── agc_L0_dbfs/
+│   ├── metrics.json
+│   └── pred_val.npy
+├── agc_L1_mfcc_AE/
+│   ├── metrics.json
+│   └── pred_val.npy
+├── ruang_F0_AE/
+│   ├── metrics.json
+│   └── pred_val.npy
+└── ruang_F1_AE/
+    ├── metrics.json
+    └── pred_val.npy
 ```
 
-Evaluasi data uji hanya dijalankan pada tahap akhir, setelah diizinkan oleh alur evaluasi tim:
+Perintah menjalankan seluruh eksperimen:
 
-```bash
-python models/123450061/run.py --seed 1 --final
+```powershell
+$env:PYTHONHASHSEED="0"
+python models/123450061/run_sprint2.py --seed 1 --ablation all
 ```
 
-Program menyimpan prediksi validasi pada `results/123450061/pred_val.npy` dan memanggil `src.common.evaluate` untuk mencatat metrik. Jika argumen `--final` digunakan, program juga menghasilkan prediksi uji pada `results/123450061/pred_test.npy`.
+Eksperimen dijalankan tanpa argumen `--final` dan tanpa memuat data P05.
 
-## 10. Kesimpulan sementara
+## 11. Kesimpulan
 
-Berdasarkan tiga eksperimen, Autoencoder berhasil dilatih dan menghasilkan prediksi validasi. Validation accuracy yang diperoleh adalah 93.33% pada seed 1 serta 100% pada seed 2 dan 3, dengan rata-rata 97.78%. Rata-rata validation macro-F1 adalah 97.76%.
+Berdasarkan hasil Sprint 2, varian F1 yang menggabungkan MFCC dengan enam fitur proksi ruang menghasilkan performa terbaik, yaitu Accuracy 0.400000 dan Macro F1 0.314470.
 
-Pemeriksaan dimensi menunjukkan bahwa fitur Log-Mel `(64, 101)` diratakan menjadi 6464 fitur, dikodekan menjadi representasi laten 128 dimensi, dan direkonstruksi kembali menjadi 6464 fitur. Classifier menerima representasi laten tersebut dan menghasilkan tiga skor kelas. Hasil yang dilaporkan pada catatan ini terbatas pada eksperimen validasi; evaluasi data uji belum diklaim selesai.
+Hasil ini lebih baik dibandingkan F0 yang hanya menggunakan MFCC, tetapi belum melampaui hasil AE Sprint 1. Temuan tersebut menunjukkan bahwa penambahan fitur proksi ruang berpotensi memberikan informasi tambahan untuk klasifikasi jarak.
+
+Namun, keterbatasan jumlah data validasi, penggunaan satu seed, dan karakteristik data yang masih lemah perlu dipertimbangkan dalam interpretasi hasil. Oleh karena itu, hasil Sprint 2 lebih tepat digunakan sebagai diagnosis kualitas data dan representasi fitur daripada klaim peningkatan performa model secara umum.
