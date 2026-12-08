@@ -1,0 +1,14 @@
+{
+  "varian": "ruang_F1_AE",
+  "metrik": {
+    "val_acc": 0.4,
+    "val_macro_f1": 0.31447
+  },
+  "seed": 1,
+  "data_hash": "ffebe59be53b2e127336c283cfbfa3ce",
+  "perangkat": "cpu laptop",
+  "model": "ae",
+  "n_val": 45,
+  "n_test": 0,
+  "durasi_detik": 6.439
+}
