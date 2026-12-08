@@ -1,0 +1,14 @@
+{
+  "varian": "agc_L0_dbfs",
+  "metrik": {
+    "val_acc": 0.266667,
+    "val_macro_f1": 0.212251
+  },
+  "seed": 1,
+  "data_hash": "ffebe59be53b2e127336c283cfbfa3ce",
+  "perangkat": "cpu laptop",
+  "model": "logistic_regression",
+  "n_val": 45,
+  "n_test": 0,
+  "durasi_detik": 0.027
+}
