@@ -5,8 +5,8 @@
 
 | Jalur / Folder | Model | Seed Terakhir | `val_acc` | `val_macro_f1` | `data_hash` | Status Hash |
 |---|---|---:|---:|---:|---|---|
-| `123450008` | `tl` | 1 | 0.3556 | 0.3148 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
-| `123450036` | `cnn` | 1 | 0.4222 | 0.3704 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
-| `123450061` | `ae` | 1 | 0.4667 | 0.4486 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
+| `123450008` | `tl` | 3 | 0.2889 | 0.2359 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
+| `123450036` | `cnn` | 3 | 0.4444 | 0.3847 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
+| `123450061` | `ae` | 3 | 0.4667 | 0.4554 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
 | `123450065` | `trf` | 3 | 0.4000 | 0.3173 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
-| `baseline` | `baseline` | 1 | 0.2444 | 0.2247 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
+| `baseline` | `baseline` | 3 | 0.2667 | 0.2384 | `ffebe59be53b2e127336c283cfbfa3ce` | COCOK |
